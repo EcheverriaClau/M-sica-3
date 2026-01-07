@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0a001a">
+    <meta name="description" content="PWA Music Player - Reproductor de música con visualizador 3D interactivo. Instala en tu dispositivo y disfruta de música sin conexión.">
+    <meta name="keywords" content="music player, pwa, reproductor, visualizador, 3d, interactivo">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Music Player">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta property="og:title" content="PWA Music Player">
+    <meta property="og:description" content="Reproductor de música con visualizador 3D interactivo armónico">
+    <meta property="og:type" content="website">
+    <title>Music Player - PWA</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' style='stop-color:%23d946ef'/><stop offset='100%' style='stop-color:%2300ffcc'/></linearGradient></defs><rect fill='%23000' width='192' height='192'/><circle cx='96' cy='96' r='80' fill='url(%23g)'/><path d='M 80 60 L 80 132 Q 115 85 115 96 Q 115 107 80 150' fill='%23000'/></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' style='stop-color:%23d946ef'/><stop offset='100%' style='stop-color:%2300ffcc'/></linearGradient></defs><rect fill='%23000' width='192' height='192' rx='45'/><circle cx='96' cy='96' r='80' fill='url(%23g)'/><path d='M 80 60 L 80 132 Q 115 85 115 96 Q 115 107 80 150' fill='%23000'/></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html, body {
+            width: 100%;
+            height: 100%;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #000;
+            color: #fff;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            position: fixed;
+        }
+        
+        #canvas3d {
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        
+        .ui-overlay {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, rgba(10, 0, 30, 0.98), rgba(10, 0, 30, 0.8));
+            z-index: 10;
+            padding: max(15px, env(safe-area-inset-bottom, 0px)) 20px 20px;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        
+        .player-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid;
+            border-image: linear-gradient(90deg, #d946ef, #00ffcc) 1;
+        }
+        
+        .player-header h1 {
+            font-size: clamp(20px, 5vw, 28px);
+            background: linear-gradient(135deg, #d946ef, #00ffcc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+        }
+        
+        .install-btn {
+            background: linear-gradient(135deg, #d946ef, #00ffcc);
+            color: #000;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: none;
+            font-size: 12px;
+        }
+        
+        .install-btn:hover {
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.5);
+            transform: scale(1.05);
+        }
+        
+        .install-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .install-btn.hidden {
+            display: none !important;
+        }
+        
+        .song-info {
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .song-info h2 {
+            font-size: clamp(16px, 4vw, 20px);
+            background: linear-gradient(135deg, #00ffcc, #d946ef);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        
+        .song-info p {
+            font-size: 13px;
+            background: linear-gradient(90deg, #b084cc, #66ffdd);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .progress-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .progress-container span {
+            font-size: 11px;
+            color: #704a8a;
+            min-width: 35px;
+            font-variant-numeric: tabular-nums;
+        }
+        
+        .progress-bar {
+            flex: 1;
+            height: 4px;
+            border-radius: 2px;
+            background: linear-gradient(90deg, rgba(216, 70, 239, 0.2), rgba(0, 255, 204, 0.2));
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+            cursor: pointer;
+        }
+        
+        .progress-bar::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #d946ef, #00ffcc);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 255, 204, 0.7);
+        }
+        
+        .progress-bar::-moz-range-thumb {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #d946ef, #00ffcc);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 0 10px rgba(0, 255, 204, 0.7);
+        }
+        
+        .player-controls {
+            display: flex;
+            justify-content: center;
+            gap: clamp(10px, 2vw, 15px);
+            margin-bottom: 15px;
+        }
+        
+        .control-btn {
+            background: rgba(0, 255, 204, 0.05);
+            border: 2px solid;
+            border-image: linear-gradient(135deg, #d946ef, #00ffcc) 1;
+            color: #00ffcc;
+            padding: 12px 16px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: clamp(16px, 4vw, 18px);
+            transition: all 0.3s ease;
+            width: clamp(42px, 10vw, 48px);
+            height: clamp(42px, 10vw, 48px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+        }
+        
+        .control-btn:hover {
+            background: rgba(0, 255, 204, 0.15);
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.6), 0 0 30px rgba(216, 70, 239, 0.3);
+            transform: scale(1.1);
+        }
+        
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .control-btn.active {
+            background: linear-gradient(135deg, #d946ef, #00ffcc);
+            color: #000;
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.8);
+        }
+        
+        .play-btn {
+            width: clamp(48px, 12vw, 56px) !important;
+            height: clamp(48px, 12vw, 56px) !important;
+            font-size: clamp(20px, 5vw, 22px);
+            border-width: 3px;
+            background: linear-gradient(135deg, rgba(216, 70, 239, 0.1), rgba(0, 255, 204, 0.1));
+        }
+        
+        .volume-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .volume-container label {
+            font-size: 11px;
+            background: linear-gradient(90deg, #704a8a, #00ccaa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            min-width: 40px;
+            font-weight: 600;
+        }
+        
+        .volume-control {
+            flex: 1;
+            max-width: 150px;
+            height: 4px;
+            border-radius: 2px;
+            background: linear-gradient(90deg, rgba(216, 70, 239, 0.2), rgba(0, 255, 204, 0.2));
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+            cursor: pointer;
+        }
+        
+        .volume-control::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #d946ef, #00ffcc);
+            cursor: pointer;
+        }
+        
+        .volume-control::-moz-range-thumb {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #d946ef, #00ffcc);
+            cursor: pointer;
+            border: none;
+        }
+        
+        .playlist-container {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+            max-width: 100%;
+            overflow-x: auto;
+            padding-bottom: 10px;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .playlist-container::-webkit-scrollbar {
+            height: 4px;
+        }
+        
+        .playlist-container::-webkit-scrollbar-thumb {
+            background: rgba(0, 255, 204, 0.3);
+            border-radius: 2px;
+        }
+        
+        .playlist-item {
+            background: rgba(0, 255, 204, 0.08);
+            border: 1px solid;
+            border-image: linear-gradient(135deg, #d946ef, #00ffcc) 1;
+            color: #00ffcc;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 11px;
+            white-space: nowrap;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .playlist-item:hover {
+            background: rgba(0, 255, 204, 0.15);
+            transform: scale(1.05);
+            box-shadow: 0 0 10px rgba(0, 255, 204, 0.4);
+        }
+        
+        .playlist-item.active {
+            background: linear-gradient(135deg, #d946ef, #00ffcc);
+            color: #000;
+            box-shadow: 0 0 15px rgba(0, 255, 204, 0.6);
+            font-weight: 600;
+        }
+        
+        .file-upload {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .upload-btn {
+            background: linear-gradient(135deg, #d946ef, #00ffcc);
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: clamp(11px, 3vw, 12px);
+            transition: all 0.3s ease;
+            flex: 1;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .upload-btn:hover {
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.8), 0 0 30px rgba(216, 70, 239, 0.4);
+            transform: scale(1.02);
+        }
+        
+        .upload-btn:active {
+            transform: scale(0.98);
+        }
+        
+        @supports (padding: max(0px)) {
+            .ui-overlay {
+                padding: max(15px, env(safe-area-inset-bottom)) 20px 20px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .ui-overlay {
+                min-height: 280px;
+                padding: max(12px, env(safe-area-inset-bottom)) 15px 15px;
+            }
+            
+            .player-header h1 {
+                font-size: 18px;
+            }
+            
+            .song-info h2 {
+                font-size: 16px;
+            }
+            
+            .control-btn {
+                width: 40px;
+                height: 40px;
+            }
+            
+            .play-btn {
+                width: 50px !important;
+                height: 50px !important;
+            }
+        }
+        
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #000;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas3d"></canvas>
+    
+    <div class="ui-overlay">
+        <div class="player-header">
+            <h1>🎵 Music Player</h1>
+            <button class="install-btn hidden" id="installBtn">⬇️ Instalar</button>
+        </div>
+
+        <div class="song-info">
+            <h2 id="songTitle">Selecciona una canción</h2>
+            <p id="songArtist">Artista desconocido</p>
+        </div>
+
+        <div class="progress-container">
+            <span id="currentTime">0:00</span>
+            <input type="range" id="progressBar" class="progress-bar" value="0" min="0" max="100">
+            <span id="duration">0:00</span>
+        </div>
+
+        <div class="player-controls">
+            <button id="prevBtn" class="control-btn" title="Anterior">⏮️</button>
+            <button id="playBtn" class="control-btn play-btn" title="Play">▶️</button>
+            <button id="nextBtn" class="control-btn" title="Siguiente">⏭️</button>
+            <button id="shuffleBtn" class="control-btn" title="Aleatorio">🔀</button>
+            <button id="repeatBtn" class="control-btn" title="Repetir">🔁</button>
+        </div>
+
+        <div class="volume-container">
+            <label for="volumeControl">Vol:</label>
+            <input type="range" id="volumeControl" class="volume-control" min="0" max="100" value="70">
+        </div>
+
+        <div class="playlist-container" id="playlistContainer"></div>
+
+        <div class="file-upload">
+            <input type="file" id="fileInput" multiple accept="audio/*" style="display: none;">
+            <button id="uploadBtn" class="upload-btn">📁 Cargar Canciones</button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+    <script src="energy.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
