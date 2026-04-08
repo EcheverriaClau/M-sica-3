@@ -102,15 +102,6 @@ M-sica/
 - Soporta todos los formatos de audio que tu navegador pueda reproducir
 - El visualizador se adapta automáticamente al tamaño de la pantalla
 
-## Desarrollo
-
-Para contribuir o mejorar:
-
-1. Fork el repositorio
-2. Crea una rama para tu feature
-3. Haz commit de tus cambios
-4. Push a la rama
-5. Abre un Pull Request
 
 ## Licencia
 
